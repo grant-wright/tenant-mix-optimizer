@@ -1,3 +1,7 @@
+---
+type: brief
+---
+
 # agent-tools MCP server
 
 The single MCP home for the tenant-mix optimizer's **custom** agent tools

@@ -1,3 +1,7 @@
+---
+type: brief
+---
+
 # Tenant Mix Optimizer
 
 > **Hackathon submission — Google Cloud Rapid Agent Hackathon, June 2026**
