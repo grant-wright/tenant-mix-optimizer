@@ -4,9 +4,14 @@ type: brief
 
 # Tenant Mix Optimizer
 
-> **Hackathon submission — Google Cloud Rapid Agent Hackathon, June 2026**
+> **Started as a Google Cloud Rapid Agent Hackathon entry (June 2026), paused after Day 8, never
+> submitted.** Now a live, ongoing project — the working half stayed up and is still served (see
+> Architecture below); the rest was deliberately not built rather than rushed.
 
-An AI agent that monitors shopping-centre tenant health, predicts at-risk leases using survival analysis, and drafts targeted retention interventions — with human approval before any outreach is sent.
+An AI agent that ranks shopping-centre tenants by lease-exit risk (Cox proportional-hazards
+survival analysis) and recommends an intervention from a fixed ladder (monitor < renew <
+renegotiate < replace) — read-only recommendations today, not an outreach-drafting or
+approval-workflow product.
 
 ---
 
@@ -16,20 +21,20 @@ An AI agent that monitors shopping-centre tenant health, predicts at-risk leases
 MongoDB Atlas (tenant data)
         │
         ▼
-Google Agent Builder ── Gemini API
+   agent-tools-mcp (Cloud Run)
         │
-        ├── query_tenants tool
-        ├── get_hazard tool
-        └── draft_outreach tool
-                │
-                ▼
-        Human-in-the-Loop approval
-                │
-                ▼
-        sent_actions (MongoDB)
+        ├── query_tenants tool ────────► cox-ph-predict (Cloud Run) — Cox PH hazard scorer
+        └── recommend_intervention tool
 ```
 
-*Full architecture diagram — see `docs/architecture.md` (coming Day 6)*
+Live services, `australia-southeast1`, Cloud Run, all scale-to-zero. The orchestration layer
+above these tools is mid-swap: the original Google Agent Designer console integration is being
+retired in favour of a plain Python/`claude-sonnet-5` manual tool-use loop calling the same two
+tools — not yet finished, so this diagram deliberately stops at the tool layer, which is the part
+that's actually stable.
+
+**Deliberately not built:** an outreach-drafting tool, a human-in-the-loop approval step, and
+anything that writes back to MongoDB. The product today ranks and recommends; it does not act.
 
 ---
 
@@ -37,11 +42,11 @@ Google Agent Builder ── Gemini API
 
 | Layer | Technology |
 |---|---|
-| Agent runtime | Google Agent Builder (Vertex AI) |
-| LLM | Gemini 2.0 Flash / Pro |
+| Agent runtime | in transition — see Architecture above |
+| LLM | Gemini 2.0 Flash / Pro (current orchestration) |
 | Database | MongoDB Atlas M0 (free tier) |
-| Survival model | Python `lifelines` — Cox Proportional Hazards |
-| Backend tools | Python 3.11, Google Cloud Functions |
+| Survival model | Python `lifelines` for fitting; a lifelines-free ~11 KB serving artefact (plain coefficients, no runtime dependency) |
+| Backend tools | Python 3.11, Google Cloud Run |
 | Secrets | Google Secret Manager |
 | Infrastructure | Google Cloud (project: `rapid-agent-tenant-mix`) |
 
@@ -101,13 +106,17 @@ python scripts/mongo_setup.py
 
 ## Run
 
-*Agent invocation instructions — coming Day 6*
+The two live tools (`query_tenants`, `recommend_intervention`) are callable directly against
+`agent-tools-mcp` on Cloud Run — see `services/agent_tools_mcp/README.md` for the endpoint and
+call shape. There is no packaged CLI or UI entry point yet; a Streamlit UI was scoped but not
+built (high demo value, judged low engineering signal for the effort — see the private planning
+docs).
 
 ---
 
-## Demo Video
+## Demo video
 
-*Link — coming Day 13*
+Not recorded — the project paused before Day 13. No video exists.
 
 ---
 
