@@ -1,89 +1,34 @@
 #!/bin/sh
-# pre-commit — scope visibility (a reminder, never a gate).
+# pre-commit -- L3 of the doc-guard chain. Wired (see git log for this file for original date/stint)
 #
-# Prints exactly what is about to be committed (file list + line counts) so an
-# unintended scope is impossible to miss — e.g. a one-line change that silently
-# carries a pile of older uncommitted edits. If the scope looks wrong: Ctrl-C,
-# fix the staging, commit again. Always exits 0 — it never blocks a commit.
+# MOVED 2026-08-23 (Stint 248, DEF-221 Phase 4): was two direct calls into
+# validate-types.py then verify-log-append.py (hardcoded absolute paths). Now
+# calls projects-toolkit/scripts/run-gates.py, the shared dispatcher every
+# onboarded repo uses, told which gates to run via projects-toolkit/gates.yaml
+# (repos: tenant-mix-optimizer -- same two content gates, plus audit-db-callers as the new
+# estate-wide baseline third gate). Same absolute-path convention this hook
+# already used (fails-closed if the dispatcher can't be found under it), now
+# pointed at run-gates.py instead of the two scripts directly, with a
+# PROJECTS_TOOLKIT_SCRIPTS override for a machine whose layout differs.
 #
-# Enable per clone (config is not pushed):  git config core.hooksPath .githooks
-
-staged=$(git diff --cached --name-only)
-[ -z "$staged" ] && exit 0
-
-echo "------------------------------------------------------------"
-echo " pre-commit scope check — staged for this commit:"
-echo "------------------------------------------------------------"
-git diff --cached --stat
-echo "------------------------------------------------------------"
-echo " ^ check the line counts. Unexpected scope? Ctrl-C and re-stage."
-echo "------------------------------------------------------------"
-
-# ############################################################################
-# L1 gate appended below — DEF-116, 2026-08-04. This repo's pre-commit hook
-# used to be scope-visibility only (above), never a gate — it lacked the
-# L1 doc-guard (validate-types.py) that most other repos in the estate
-# already enforce. Added here, merged alongside the existing scope check
-# rather than replacing it. Uses a HARDCODED absolute path, not one derived
-# from $REPO_ROOT — a relative "$REPO_ROOT/../projects-toolkit/..." lookup
-# breaks under a git worktree (git rev-parse --show-toplevel returns the
-# worktree's own path), the same bug fixed this session in daccord/journals.
-#
-# FAILS CLOSED: if the validator script can't be found, this BLOCKS the
-# commit rather than silently skipping the check.
-# ############################################################################
+# Enabled per clone via:  git config core.hooksPath .githooks
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
-VALIDATOR="/c/Users/grant/Taipan/projects/projects-toolkit/scripts/validate-types.py"
+TOOLKIT_SCRIPTS="${PROJECTS_TOOLKIT_SCRIPTS:-/c/Users/grant/Taipan/projects/projects-toolkit/scripts}"
+DISPATCHER="$TOOLKIT_SCRIPTS/run-gates.py"
 
-if [ ! -f "$VALIDATOR" ]; then
+if [ ! -f "$DISPATCHER" ]; then
   echo "------------------------------------------------------------" >&2
-  echo " pre-commit BLOCKED — validator not found at:" >&2
-  echo " $VALIDATOR" >&2
-  echo " The L1 doc-guard can't run, so this commit is refused rather" >&2
-  echo " than silently unchecked. Fix the path or restore projects-toolkit." >&2
-  echo " (Emergency bypass: git commit --no-verify — use sparingly.)" >&2
-  echo "------------------------------------------------------------" >&2
-  exit 1
-fi
-
-output=$(cd "$REPO_ROOT" && python "$VALIDATOR" --staged . 2>&1)
-status=$?
-
-if [ "$status" -ne 0 ]; then
-  echo "------------------------------------------------------------"
-  echo " pre-commit BLOCKED — validate-types.py --staged found errors:"
-  echo "------------------------------------------------------------"
-  echo "$output"
-  echo "------------------------------------------------------------"
-  echo " Fix the errors above, re-stage, and commit again."
-  echo " (Emergency bypass: git commit --no-verify — use sparingly.)"
-  echo "------------------------------------------------------------"
-  exit 1
-fi
-
-# ----------------------------------------------------------------------------
-# Log/journal append-only gate: RULE-23 enforcement plus a duplicate-block-
-# heading guard scoped to session-log.md/stint-summaries.md-shaped files.
-LOG_APPEND_CHECK="/c/Users/grant/Taipan/projects/projects-toolkit/scripts/verify-log-append.py"
-
-if [ ! -f "$LOG_APPEND_CHECK" ]; then
-  echo "------------------------------------------------------------" >&2
-  echo " pre-commit BLOCKED — verify-log-append.py not found at:" >&2
-  echo " $LOG_APPEND_CHECK" >&2
-  echo " The log/journal append-only gate can't run, so this commit is" >&2
-  echo " refused rather than silently unchecked." >&2
-  echo " (Emergency bypass: git commit --no-verify — use sparingly.)" >&2
+  echo " pre-commit BLOCKED -- dispatcher not found at:" >&2
+  echo " $DISPATCHER" >&2
+  echo " Set PROJECTS_TOOLKIT_SCRIPTS if this machine's clone layout differs, or" >&2
+  echo " restore projects-toolkit at the expected path." >&2
+  echo " The doc-guard chain can't run, so this commit is refused rather" >&2
+  echo " than silently unchecked." >&2
+  echo " (Emergency bypass: git commit --no-verify -- use sparingly.)" >&2
   echo "------------------------------------------------------------" >&2
   exit 1
 fi
 
-log_output=$(cd "$REPO_ROOT" && python "$LOG_APPEND_CHECK" --staged 2>&1)
-log_status=$?
-
-if [ "$log_status" -ne 0 ]; then
-  echo "$log_output"
-  exit 1
-fi
-
-exit 0
+cd "$REPO_ROOT" && python "$DISPATCHER" --repo "tenant-mix-optimizer"
+exit $?
