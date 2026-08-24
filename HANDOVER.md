@@ -4,7 +4,6 @@ description: Orientation entry point for tenant-mix-optimizer — what this repo
 visibility: private
 tier: 1
 type: handover
-last_updated: 2026-07-20
 version: 1
 ---
 
