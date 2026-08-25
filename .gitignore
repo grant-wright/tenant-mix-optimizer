@@ -78,3 +78,10 @@ secrets/
 *.pem
 *.key
 *.p12
+
+# db_connect.py — canonical copy now lives in agents-config (DEC-242/DEF-215/DEF-190,
+# 2026-08-21); here it's a machine-local symlink rebuilt by link-personas.ps1, same as
+# the other manifest-driven links. Committing it would bake this machine's absolute
+# symlink target into git history, which is exactly what the manifest mechanism exists
+# to avoid.
+db_connect.py
