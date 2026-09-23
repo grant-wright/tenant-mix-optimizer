@@ -14,7 +14,7 @@
 # Enabled per clone via:  git config core.hooksPath .githooks
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
-TOOLKIT_SCRIPTS="${PROJECTS_TOOLKIT_SCRIPTS:-/c/Users/grant/Taipan/projects/projects-toolkit/scripts}"
+TOOLKIT_SCRIPTS="${PROJECTS_TOOLKIT_SCRIPTS:-/c/Users/grant/Taipan/projects-toolkit/scripts}"
 DISPATCHER="$TOOLKIT_SCRIPTS/run-gates.py"
 
 if [ ! -f "$DISPATCHER" ]; then
