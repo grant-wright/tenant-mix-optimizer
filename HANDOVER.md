@@ -21,6 +21,7 @@ stack.
 
 ## Where things live
 
+- `atlas:docs/versioning-conventions.md` — Estate-wide versioning convention (documents stay living and edited in place, releases get bare `vX.Y.Z` tags, roadmap prose names unreleased versions by number + label). Read before versioning any doc or release here; **diverges:** the one git tag is `ra-hack-v1`, not a bare `vX.Y.Z` ([[atlas:DEF-253]]).
 - `README.md` — architecture, stack, hackathon submission context.
 - `docs/cox_validation_report.md` — the Cox proportional-hazards model's validation.
 - `services/agent_tools_mcp/README.md` — the MCP tool service.
